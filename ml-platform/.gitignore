@@ -1,0 +1,90 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual Environment
+venv/
+env/
+ENV/
+.venv
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# PyCharm
+.idea/
+
+# ML specific
+*.pth
+*.pt
+*.onnx
+*.pb
+*.h5
+*.pkl
+*.joblib
+mlruns/
+wandb/
+
+# Data
+data/
+datasets/
+*.csv
+*.json
+*.parquet
+
+# Logs
+logs/
+*.log
+
+# Environment
+.env
+.env.local
+
+# Docker
+.dockerignore
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Model checkpoints
+checkpoints/
+models/
+*.ckpt
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# System
+Thumbs.db
