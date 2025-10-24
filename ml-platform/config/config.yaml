@@ -1,0 +1,112 @@
+# ML Platform Configuration
+
+# API Gateway Configuration
+api_gateway:
+  host: "0.0.0.0"
+  port: 8000
+  workers: 4
+  log_level: "info"
+  cors_origins:
+    - "http://localhost:3000"
+    - "http://localhost:8080"
+
+# Training Service Configuration
+training:
+  gpus: [0, 1, 2, 3]  # GPU device IDs
+  distributed: true
+  backend: "nccl"  # distributed backend
+  max_concurrent_jobs: 4
+  checkpoint_dir: "/data/checkpoints"
+  log_dir: "/data/logs/training"
+  
+  # Default hyperparameters
+  defaults:
+    batch_size: 32
+    learning_rate: 0.001
+    epochs: 100
+    optimizer: "adam"
+    scheduler: "cosine"
+
+# Inference Service Configuration
+inference:
+  host: "0.0.0.0"
+  port: 8001
+  workers: 4
+  batch_size: 8
+  max_batch_delay_ms: 50  # Dynamic batching delay
+  model_cache_size: 5  # Number of models to cache
+  device: "cuda"  # cuda or cpu
+  optimization:
+    enabled: true
+    backend: "onnxruntime"  # onnxruntime, tensorrt, openvino
+    precision: "fp16"  # fp32, fp16, int8
+
+# Model Management Configuration
+model_management:
+  registry_type: "mlflow"  # mlflow, custom
+  mlflow:
+    tracking_uri: "http://localhost:5000"
+    artifact_location: "s3://mlflow-artifacts"
+  storage:
+    type: "minio"  # minio, s3, local
+    endpoint: "localhost:9000"
+    access_key: "minioadmin"
+    secret_key: "minioadmin"
+    bucket: "ml-models"
+  versioning:
+    auto_version: true
+    max_versions_per_model: 10
+
+# Database Configuration
+database:
+  type: "postgresql"  # postgresql, mysql
+  host: "localhost"
+  port: 5432
+  database: "ml_platform"
+  username: "postgres"
+  password: "postgres"
+  pool_size: 10
+  
+# Redis Configuration (for caching and job queue)
+redis:
+  host: "localhost"
+  port: 6379
+  db: 0
+  password: null
+  max_connections: 50
+
+# Celery Configuration (for async tasks)
+celery:
+  broker_url: "redis://localhost:6379/1"
+  result_backend: "redis://localhost:6379/2"
+  task_serializer: "json"
+  result_serializer: "json"
+  timezone: "UTC"
+
+# Monitoring Configuration
+monitoring:
+  prometheus:
+    enabled: true
+    port: 9090
+  grafana:
+    enabled: true
+    port: 3000
+  logging:
+    level: "INFO"
+    format: "json"
+    file: "/data/logs/platform.log"
+
+# Security Configuration
+security:
+  api_key_enabled: true
+  jwt_enabled: true
+  jwt_secret: "your-secret-key-change-this"
+  jwt_algorithm: "HS256"
+  access_token_expire_minutes: 30
+
+# Resource Limits
+limits:
+  max_model_size_mb: 5000
+  max_dataset_size_gb: 100
+  max_training_time_hours: 72
+  max_inference_batch_size: 64
