@@ -1,0 +1,167 @@
+version: '3.8'
+
+services:
+  # 数据库服务
+  postgres:
+    image: postgres:13
+    environment:
+      POSTGRES_DB: train_inference_platform
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: password123
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - platform_network
+
+  # Redis缓存
+  redis:
+    image: redis:6-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - platform_network
+
+  # 消息队列
+  rabbitmq:
+    image: rabbitmq:3-management
+    environment:
+      RABBITMQ_DEFAULT_USER: admin
+      RABBITMQ_DEFAULT_PASS: password123
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - platform_network
+
+  # 后端API服务
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://admin:password123@postgres:5432/train_inference_platform
+      - REDIS_URL=redis://redis:6379
+      - RABBITMQ_URL=amqp://admin:password123@rabbitmq:5672
+    depends_on:
+      - postgres
+      - redis
+      - rabbitmq
+    volumes:
+      - ./backend:/app
+      - model_storage:/app/models
+      - video_storage:/app/videos
+    networks:
+      - platform_network
+
+  # 前端服务
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - REACT_APP_API_URL=http://localhost:8000
+    depends_on:
+      - backend
+    networks:
+      - platform_network
+
+  # 训练服务
+  training-service:
+    build:
+      context: ./ml_services/training
+      dockerfile: Dockerfile
+    ports:
+      - "8001:8001"
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - RABBITMQ_URL=amqp://admin:password123@rabbitmq:5672
+    depends_on:
+      - redis
+      - rabbitmq
+    volumes:
+      - model_storage:/app/models
+      - training_data:/app/data
+    networks:
+      - platform_network
+
+  # 推理服务
+  inference-service:
+    build:
+      context: ./ml_services/inference
+      dockerfile: Dockerfile
+    ports:
+      - "8002:8002"
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - MODEL_STORAGE_PATH=/app/models
+    depends_on:
+      - redis
+    volumes:
+      - model_storage:/app/models
+    networks:
+      - platform_network
+
+  # 视频服务
+  video-service:
+    build:
+      context: ./video_services
+      dockerfile: Dockerfile
+    ports:
+      - "8003:8003"
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - RABBITMQ_URL=amqp://admin:password123@rabbitmq:5672
+    depends_on:
+      - redis
+      - rabbitmq
+    volumes:
+      - video_storage:/app/videos
+    networks:
+      - platform_network
+
+  # 监控服务
+  prometheus:
+    image: prom/prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./infrastructure/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    networks:
+      - platform_network
+
+  grafana:
+    image: grafana/grafana
+    ports:
+      - "3001:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin123
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./infrastructure/monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards
+    networks:
+      - platform_network
+
+volumes:
+  postgres_data:
+  redis_data:
+  rabbitmq_data:
+  model_storage:
+  video_storage:
+  training_data:
+  prometheus_data:
+  grafana_data:
+
+networks:
+  platform_network:
+    driver: bridge
